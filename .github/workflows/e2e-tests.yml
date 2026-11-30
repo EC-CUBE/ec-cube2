@@ -163,7 +163,7 @@ jobs:
         esac
 
     - name: Run to E2E testing (test/front_login)
-      uses: nick-invision/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
+      uses: nick-invision/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
       with:
         timeout_minutes: 30
         max_attempts: 2
@@ -219,7 +219,7 @@ jobs:
 
     - name: Run to E2E testing (test/front_guest)
       if: ${{ !cancelled() && steps.restore_front_guest.outcome == 'success' }}
-      uses: nick-invision/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
+      uses: nick-invision/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
       with:
         timeout_minutes: 30
         max_attempts: 2
@@ -275,7 +275,7 @@ jobs:
 
     - name: Run to E2E testing (test/admin)
       if: ${{ !cancelled() && steps.restore_admin.outcome == 'success' }}
-      uses: nick-invision/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
+      uses: nick-invision/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
       with:
         timeout_minutes: 30
         max_attempts: 2
@@ -410,7 +410,7 @@ jobs:
       run: npx playwright install-deps chromium
 
     - name: Run to E2E testing
-      uses: nick-invision/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
+      uses: nick-invision/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
       with:
         timeout_minutes: 30
         max_attempts: 2
