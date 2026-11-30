@@ -73,7 +73,10 @@ class LC_Page_Admin_Products_ProductClass extends LC_Page_Admin_Ex
 
         $objFormParam->setParam($_POST);
         $objFormParam->convParam();
-        $this->padRowValues($objFormParam);
+        // pre_edit / disp / delete は total を規格の組み合わせ数で数え直すため, POST された total では補わない
+        if (!in_array($this->getMode(), ['pre_edit', 'disp', 'delete'], true)) {
+            $this->padRowValues($objFormParam);
+        }
 
         $this->arrSearchHidden = $objFormParam->getSearchArray();
 
