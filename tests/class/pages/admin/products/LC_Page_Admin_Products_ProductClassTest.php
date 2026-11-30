@@ -72,4 +72,33 @@ class LC_Page_Admin_Products_ProductClassTest extends Common_TestCase
         $this->assertSame([], $warnings);
         $this->assertSame([['', '', ''], ['', '', '']], $arrRows);
     }
+
+    public function testPadRowValuesTotalが負の場合は空の配列になる()
+    {
+        $this->objFormParam->setParam(['total' => '-1']);
+
+        $this->objPage->padRowValues($this->objFormParam);
+
+        $this->assertSame([], $this->objFormParam->getValue('check'));
+    }
+
+    public function testDoUploadComplete空のファイル名は移動しない()
+    {
+        $this->objFormParam->setParam(['total' => '2']);
+        $this->objPage->padRowValues($this->objFormParam);
+
+        $warnings = [];
+        set_error_handler(function ($errno, $errstr) use (&$warnings) {
+            $warnings[] = $errstr;
+
+            return true;
+        }, E_WARNING);
+        try {
+            $this->objPage->doUploadComplete($this->objFormParam);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+    }
 }

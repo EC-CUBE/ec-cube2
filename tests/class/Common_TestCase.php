@@ -80,6 +80,7 @@ class Common_TestCase extends \PHPUnit\Framework\TestCase
      * このクラスは E_DEPRECATED を除外しているため, 実行中だけ有効にする.
      *
      * @ 演算子で抑制されたものと, data/vendor 配下のライブラリで発生したものは含めない.
+     * E_DEPRECATED 以外は, 元のエラーハンドラ (PHPUnit) に渡す.
      *
      * @return string[]
      */
@@ -87,7 +88,11 @@ class Common_TestCase extends \PHPUnit\Framework\TestCase
     {
         $deprecations = [];
         $level = error_reporting(error_reporting() | E_DEPRECATED);
-        set_error_handler(function ($errno, $errstr, $errfile, $errline) use (&$deprecations) {
+        $previous = null;
+        $previous = set_error_handler(function ($errno, $errstr, $errfile, $errline) use (&$deprecations, &$previous) {
+            if ($errno !== E_DEPRECATED) {
+                return $previous !== null ? $previous($errno, $errstr, $errfile, $errline) : false;
+            }
             if (!(error_reporting() & $errno)) {
                 return false;
             }
@@ -97,7 +102,7 @@ class Common_TestCase extends \PHPUnit\Framework\TestCase
             $deprecations[] = $errstr.' ('.$errfile.':'.$errline.')';
 
             return true;
-        }, E_DEPRECATED);
+        });
         try {
             $callback();
         } finally {

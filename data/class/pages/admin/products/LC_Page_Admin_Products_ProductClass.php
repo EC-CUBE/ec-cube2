@@ -166,13 +166,15 @@ class LC_Page_Admin_Products_ProductClass extends LC_Page_Admin_Ex
      * チェックボックスは選択された行しか送信されないため, 足りない行も補う.
      * いずれも, 補った値は従来の参照結果 ('') と同じ.
      *
+     * total は POST された値のため, 負の値は 0 として扱う.
+     *
      * @param  SC_FormParam $objFormParam SC_FormParam インスタンス
      *
      * @return void
      */
     public function padRowValues(&$objFormParam)
     {
-        $total = (int) $objFormParam->getValue('total');
+        $total = max(0, (int) $objFormParam->getValue('total'));
         $arrRowKeys = [
             'classcategory_id1', 'classcategory_id2', 'classcategory_name1', 'classcategory_name2',
             'product_class_id', 'product_code', 'stock', 'stock_unlimited', 'price01', 'price02',
@@ -732,6 +734,10 @@ class LC_Page_Admin_Products_ProductClass extends LC_Page_Admin_Ex
         $arrRealFileName = $objFormParam->getValue('down_realfilename');
         if (is_array($arrRealFileName)) {
             foreach ($arrRealFileName as $real_file_name) {
+                // ファイルをアップロードしていない行は padRowValues() で '' が補われている
+                if (SC_Utils_Ex::isBlank($real_file_name)) {
+                    continue;
+                }
                 $objImage->moveTempImage($real_file_name, DOWN_SAVE_REALDIR);
             }
         }
