@@ -130,7 +130,7 @@ class SC_Helper_SmartyEscapeTest extends Common_TestCase
             ['$v|escape nofilter', '$v|escape nofilter'],
             ['$v|escape|nl2br nofilter', '$v|escape|nl2br nofilter'],
             ['$v|escape:"url" nofilter', '$v|escape:"url" nofilter'],
-            ['$v|escape_js nofilter', '$v|escape_js nofilter'],
+            ['$v|eccube_escape_js nofilter', '$v|eccube_escape_js nofilter'],
             ['$v|escape assign=w', '$v|escape assign=w'],
             ['assign var=w value=$v|escape', 'assign var=w value=$v|escape'],
             ['assign var=x value="`$v|escape`"', 'assign var=x value="`$v|escape`"'],
@@ -201,7 +201,7 @@ class SC_Helper_SmartyEscapeTest extends Common_TestCase
 
     public function scriptProvider()
     {
-        $js = '|script_escape|escape_js nofilter';
+        $js = '|script_escape|eccube_escape_js nofilter';
 
         return [
             '文字列の中' => ["<script>var a = '<!--{\$v}-->';</script>", "<script>var a = '<!--{\$v{$js}}-->';</script>"],
@@ -216,8 +216,9 @@ class SC_Helper_SmartyEscapeTest extends Common_TestCase
             'C6 を優先' => ['<script><!--{$tpl_onload}--></script>', '<script><!--{$tpl_onload|script_escape nofilter}--></script>'],
             'C6 の JSON 変数を優先' => ['<script>var a = <!--{$json_paidy|default:"no_data"}-->;</script>', '<script>var a = <!--{$json_paidy|default:"no_data"|script_escape nofilter}-->;</script>'],
             'C6 の default の代替値が変数なら C8' => ['<script>var a = <!--{$json_paidy|default:$x}-->;</script>', "<script>var a = <!--{\$json_paidy|default:\$x{$js}}-->;</script>"],
-            'C6 の名前でも添字付きは C8' => ['<script><!--{$arrDeliv[cnt].deliv_id}--></script>', '<script><!--{$arrDeliv[cnt].deliv_id|script_escape|escape_js nofilter}--></script>'],
+            'C6 の名前でも添字付きは C8' => ['<script><!--{$arrDeliv[cnt].deliv_id}--></script>', '<script><!--{$arrDeliv[cnt].deliv_id|script_escape|eccube_escape_js nofilter}--></script>'],
             'C1 を優先' => ["<script>a='<!--{\$v|h}-->';</script>", "<script>a='<!--{\$v|h|script_escape nofilter}-->';</script>"],
+            '$arrErr より優先' => ["<script>a='<!--{\$arrErr.k}-->';</script>", "<script>a='<!--{\$arrErr.k{$js}}-->';</script>"],
             'エラー系の名前より優先' => ["<script>a='<!--{\$err_msg}-->';</script>", "<script>a='<!--{\$err_msg{$js}}-->';</script>"],
             '他の modifier は対象外' => ["<script>a='<!--{\$v|upper}-->';</script>", "<script>a='<!--{\$v|upper}-->';</script>"],
             '演算子を含む式は対象外' => ['<script>a=<!--{$v+1}-->;</script>', '<script>a=<!--{$v+1}-->;</script>'],

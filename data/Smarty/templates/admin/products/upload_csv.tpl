@@ -54,7 +54,7 @@
                 <th>登録情報</th>
                 <td>
                     <!--{foreach name=title key=key item=item from=$arrTitle}-->
-                        <!--{$smarty.foreach.title.iteration}-->項目：<!--{$item nofilter}--><br />
+                        <!--{$smarty.foreach.title.iteration}-->項目：<!--{$item|script_escape nofilter}--><br />
                     <!--{/foreach}-->
                 </td>
             </tr>

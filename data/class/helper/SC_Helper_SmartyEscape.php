@@ -41,7 +41,7 @@
  *   C5  固定の属性文字列や HTML を返す modifier で終わる出力   → nofilter
  *   C6  HTML/JS 断片や JSON を入れる慣習の変数                → nofilter (従来どおり)
  *   C7  自動エスケープと重ねると壊れる `escape` のモード       → nofilter
- *   C8  script 要素の中の modifier なしの出力                 → |script_escape|escape_js nofilter (JS の文字列用にエスケープ)
+ *   C8  script 要素の中の modifier なしの出力                 → |script_escape|eccube_escape_js nofilter (JS の文字列用にエスケープ)
  *   C9  html モードの `escape` を常に効かせる                 → createExtension() (Smarty のコンパイラ側で扱う)
  *   C10 `wordwrap` の区切りに `<br>` を指定した出力            → |wordwrap:幅:"\n"|h|nl2br nofilter
  *
@@ -63,13 +63,13 @@ class SC_Helper_SmartyEscape
     // ------------------------------------------------------------------
 
     /** 互換規則のバージョン. 規則を変えたら上げる (compile_id に反映される). */
-    public const VERSION = '18';
+    public const VERSION = '19';
 
     /** C4 で使う modifier 名 */
     public const MODIFIER_ERROR = 'h_allow_br';
 
     /** C8 で使う modifier 名 */
-    public const MODIFIER_SCRIPT = 'escape_js';
+    public const MODIFIER_SCRIPT = 'eccube_escape_js';
 
     /**
      * 規則を試す順. 先に当たった規則だけを使う (C1 は `h` を含む出力だけに使うため含めない).
@@ -80,9 +80,9 @@ class SC_Helper_SmartyEscape
         'ruleC3Nl2br',
         'ruleC5FixedOutput',
         'ruleC7EscapeMode',
-        'ruleC4ArrErr',
         'ruleC6RawVariable',
         'ruleC8InScript',
+        'ruleC4ArrErr',
         'ruleC4ErrorName',
     ];
 
@@ -389,7 +389,7 @@ class SC_Helper_SmartyEscape
      *
      * @param array $tag parse() の結果
      * @param string $expr 書き換えた式
-     * @param string $modifiers 補う modifier (`|script_escape|escape_js` 等. 無ければ空文字). script_escape が無ければ最後に補う
+     * @param string $modifiers 補う modifier (`|script_escape|eccube_escape_js` 等. 無ければ空文字). script_escape が無ければ最後に補う
      *
      * @return string
      */
@@ -527,6 +527,7 @@ class SC_Helper_SmartyEscape
     /**
      * C4: modifier なしの `$arrErr…` は, エスケープした後に `<br>` だけを戻す modifier (h_allow_br) を通す.
      * エラーメッセージは `<br>` で改行する慣習のため.
+     * script 要素の中は C8 を優先する (JavaScript の文字列では `\` と改行のエスケープが要り, `<br>` を戻す必要もない).
      *
      * @return array{0: string, 1: string}|null
      */
@@ -564,12 +565,12 @@ class SC_Helper_SmartyEscape
 
     /**
      * C8: JavaScript の script 要素の中にある, modifier なし (または `default` だけ) の出力は,
-     * HTML ではなく JavaScript の文字列用にエスケープする (|script_escape|escape_js).
-     * 従来の script_escape を escape_js の前に掛ける. 後ろに掛けると `<` が `\x3c` になった後で, JavaScript が文字列に戻した
+     * HTML ではなく JavaScript の文字列用にエスケープする (|script_escape|eccube_escape_js).
+     * 従来の script_escape を eccube_escape_js の前に掛ける. 後ろに掛けると `<` が `\x3c` になった後で, JavaScript が文字列に戻した
      * ときに従来は置き換えていたタグが残るため (値を innerHTML 等に入れる既存のテンプレートのため).
      * HTML 用のエスケープでは JS の文字列が `&amp;` 等に化けるため.
      * script 要素の開始・終了は同じテンプレートのソースの中で判定する (scanScript). 判定できない場合は通常の自動エスケープになる.
-     * escape_js は `<` `>` `&` 引用符等も `\x3c` 形式にするため, 判定を誤って HTML の中に出力しても HTML として解釈されない.
+     * eccube_escape_js は `<` `>` `&` 引用符等も `\x3c` 形式にするため, 判定を誤って HTML の中に出力しても HTML として解釈されない.
      * JavaScript で値を HTML として DOM に入れる箇所 (`.html()` / `innerHTML` 等) は HTML としてのエスケープにならないため,
      * テンプレートで `|h` を付ける (C1 により `|h nofilter` になる).
      *
@@ -586,7 +587,7 @@ class SC_Helper_SmartyEscape
 
     /**
      * C4: modifier なしの, エラーメッセージ系の名前 ($errorVariablePattern) の変数も `$arrErr…` と同じ扱いにする.
-     * C6 の変数は C6 を, script 要素の中は C8 を優先するため, この規則は最後に試す.
+     * `$arrErr…` と同じく, C6 の変数は C6 を, script 要素の中は C8 を優先するため, C8 の後に試す.
      *
      * @return array{0: string, 1: string}|null
      */
