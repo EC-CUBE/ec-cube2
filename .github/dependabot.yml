@@ -11,8 +11,18 @@ updates:
 
   # GitHub アクションの依存関係を維持する
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" だけでは .github/workflows と直下の action.yml しか見ないため、
+    # composite action (.github/actions/*/action.yml) も対象に含める
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 5
+    groups:
+      # minor / patch は 1 本の PR にまとめ、open-pull-requests-limit (既定 5) で
+      # 他の更新が後回しにならないようにする。major は従来どおり個別の PR になる
+      github-actions:
+        patterns: [ "*" ]
+        update-types: [ "minor", "patch" ]
