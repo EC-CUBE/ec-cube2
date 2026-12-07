@@ -834,7 +834,11 @@ class SC_Utils
         return $ret;
     }
 
-    /* DBから取り出した日付の文字列を調整する。 */
+    /**
+     * DBから取り出した日付の文字列を調整する。
+     *
+     * @deprecated テンプレートでは date_format:"Y/m/d H:i" (時刻なしは "Y/m/d") を使用すること
+     */
     public static function sfDispDBDate($dbdate, $time = true)
     {
         [$y, $m, $d, $H, $M] = preg_split('/[- :]/', $dbdate);
@@ -1149,6 +1153,8 @@ class SC_Utils
      * PHPのmb_convert_encoding関数をSmartyでも使えるようにする
      *
      * XXX この関数を使っている箇所は、ほぼ設計誤りと思われる。変数にフェッチするか、出力時のエンコーディングで対応すべきと見受ける。
+     *
+     * @deprecated 文字コード変換は出力時に行うこと
      */
     public static function sfMbConvertEncoding($str, $encode = CHAR_CODE)
     {
@@ -1257,7 +1263,6 @@ class SC_Utils
             return false;
         }
 
-        $oldmask = umask(0);
         $mod = stat($src);
 
         // ディレクトリがなければ作成する
@@ -1289,12 +1294,12 @@ class SC_Utils
                 } else {
                     if (!$override && file_exists($des.$data)) {
                         // ファイルが既に存在する場合でもパーミッションを設定（インストーラーのパーミッションチェック対策）
-                        @chmod($des.$data, 0666);
+                        @chmod($des.$data, 0666 & ~umask());
                         $mess .= $des.$data."：ファイルが存在します\n";
                     } else {
                         if (@copy($data_, $des.$data)) {
                             // コピー後にパーミッションを設定（インストーラーのパーミッションチェック対策）
-                            @chmod($des.$data, 0666);
+                            @chmod($des.$data, 0666 & ~umask());
                             $mess .= $des.$data."：コピー成功\n";
                         } else {
                             $mess .= $des.$data."：コピー失敗\n";
@@ -1304,7 +1309,6 @@ class SC_Utils
                 }
             }
         }
-        umask($oldmask);
 
         return $mess;
     }
@@ -1918,6 +1922,8 @@ class SC_Utils
      * 値を JSON 形式にして返す.
      *
      * この関数は, json_encode() のラッパーです.
+     * `<` `>` `&` `'` `"` は `\u003C` 形式にするため, script 要素の中や HTML の属性値に出力しても
+     * 文字列から抜け出さない (JSON としての値は変わらない).
      *
      * @param  mixed  $value JSON 形式にエンコードする値
      *
@@ -1928,7 +1934,7 @@ class SC_Utils
      */
     public static function jsonEncode($value)
     {
-        return json_encode($value);
+        return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 
     /**
@@ -1970,10 +1976,9 @@ class SC_Utils
     /**
      * ディレクトリを再帰的に作成する.
      *
-     * mkdir 関数の $recursive パラメーターを PHP4 でサポートする.
-     *
      * @param  string  $pathname ディレクトリのパス
      * @param  int $mode     作成するディレクトリのパーミッション
+     *                       umask の影響を受ける。
      *
      * @return bool 作成に成功した場合 true; 失敗した場合 false
      *
@@ -1981,13 +1986,7 @@ class SC_Utils
      */
     public static function recursiveMkdir($pathname, $mode = 0777)
     {
-        /*
-         * SC_Utils_Ex への再帰は無限ループやメモリリークの懸念
-         * 自クラスへ再帰する.
-         */
-        is_dir(dirname($pathname)) || self::recursiveMkdir(dirname($pathname), $mode);
-
-        return is_dir($pathname) || @mkdir($pathname, $mode);
+        return is_dir($pathname) || @mkdir($pathname, $mode, true);
     }
 
     public static function isAppInnerUrl($url)
