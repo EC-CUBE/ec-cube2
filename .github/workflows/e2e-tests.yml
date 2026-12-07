@@ -112,7 +112,7 @@ jobs:
         # fixtures 生成は失敗時にリトライする (refs #1438)
         ok=0
         for i in 1 2 3; do
-          if docker compose exec -T ec-cube php data/vendor/bin/eccube eccube:fixtures:generate --products=5 --customers=30 --orders=5; then
+          if docker compose exec -T -u www-data ec-cube php data/vendor/bin/eccube eccube:fixtures:generate --products=5 --customers=30 --orders=5; then
             ok=1
             break
           fi
