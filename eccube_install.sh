@@ -6,10 +6,11 @@
 #
 #
 # #処理内容
-# 1. パーミッション変更
-# 2. html/install/sql 配下の SQL を実行
-# 3. 管理者権限をアップデート
-# 4. data/config/config.php を生成
+# 1. html/install/sql 配下の SQL を実行
+# 2. 管理者権限をアップデート
+# 3. data/config/config.php を生成
+# 4. マイグレーションを実行
+# 5. パーミッション変更
 #
 # 使い方
 # Configurationの内容を自分の環境に併せて修正
@@ -237,10 +238,6 @@ __EOF__
 #######################################################################
 # Install
 
-#-- Update Permissions
-echo "update permissions..."
-adjust_directory_permissions
-
 #-- Setup Database
 SQL_DIR="./html/install/sql"
 
@@ -333,5 +330,13 @@ if [ -f "data/vendor/bin/eccube" ]; then
         php data/vendor/bin/eccube migrate
     fi
 fi
+
+#-- Update Permissions
+# eccube コマンドを実行すると、SC_Initial::createCacheDir() が Smarty の
+# キャッシュディレクトリや data/cache 配下のファイルを、このスクリプトを
+# 実行したユーザーの所有で作る。Web サーバーと異なるユーザー (Docker では root)
+# で実行した場合でも書き込めるよう、最後にパーミッションを調整する。
+echo "update permissions..."
+adjust_directory_permissions
 
 echo "Finished Successful!"
