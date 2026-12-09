@@ -6,9 +6,9 @@
   "author": "https://www.ec-cube.net",
   "license": "GPL",
   "dependencies": {
-    "date-fns": "^4.1.0",
+    "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
-    "iconv-lite": "^0.6.3",
+    "iconv-lite": "^0.7.3",
     "jquery": "3.7.1",
     "jquery-colorbox": "^1.6.4",
     "jquery-easing": "^0.0.1",
@@ -18,18 +18,18 @@
     "slick-carousel": "^1.8.1"
   },
   "devDependencies": {
-    "@faker-js/faker": "^10.5.0",
-    "@playwright/test": "1.56.0",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "1.65.2",
     "@types/date-fns": "^2.6.3",
     "@types/tar": "^6.1.13",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
-    "esbuild": "^0.28.1",
+    "esbuild": "^0.28.2",
     "eslint": "^8.57.1",
     "eslint-config-jquery": "^3.0.2",
-    "eslint-plugin-import": "^2.31.0",
-    "eslint-plugin-playwright": "^2.2.0",
-    "tar": "^8.0.2",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "tar": "^8.0.5",
     "typescript": "^5.8.3"
   },
   "scripts": {
