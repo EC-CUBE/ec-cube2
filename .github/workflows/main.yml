@@ -22,7 +22,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   # Docker イメージの内容に影響するファイルが変更されたかを判定する。
