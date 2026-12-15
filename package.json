@@ -15,7 +15,7 @@
     "jquery-migrate": "^3.5.2",
     "jquery-ui": "^1.14.1",
     "js-yaml": "^4.3.2",
-    "slick-carousel": "^1.8.1"
+    "slick-carousel": "^2.0.0"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",
