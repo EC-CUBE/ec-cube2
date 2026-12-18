@@ -11,8 +11,48 @@ updates:
 
   # GitHub アクションの依存関係を維持する
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" だけでは .github/workflows と直下の action.yml しか見ないため、
+    # composite action (.github/actions/*/action.yml) も対象に含める
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 5
+    groups:
+      # minor / patch は 1 本の PR にまとめ、open-pull-requests-limit (既定 5) で
+      # 他の更新が後回しにならないようにする。major は従来どおり個別の PR になる
+      github-actions:
+        patterns: [ "*" ]
+        update-types: [ "minor", "patch" ]
+
+  # npm は #1322 で version updates を外していたが、cooldown で公開直後の
+  # バージョンを取り込まないようにしたうえで再開する。cooldown は version updates
+  # にだけ効き、security updates は待たずに作成される
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    ignore:
+      # jQuery のメジャーアップはユーザーのカスタムテンプレートに影響するため手動で判断する
+      - dependency-name: "jquery"
+        update-types: [ "version-update:semver-major" ]
+    groups:
+      # data/eccube.js から html/js にバンドルされ、画面に影響するライブラリ
+      npm-frontend:
+        patterns:
+          - "jquery"
+          - "jquery-*"
+          - "slick-carousel"
+        update-types: [ "minor", "patch" ]
+      # ビルドツール・lint・E2E テスト用 (画面に同梱されない)
+      npm-build:
+        patterns: [ "*" ]
+        exclude-patterns:
+          - "jquery"
+          - "jquery-*"
+          - "slick-carousel"
+        update-types: [ "minor", "patch" ]
