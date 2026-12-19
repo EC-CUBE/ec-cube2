@@ -1194,13 +1194,17 @@ class LC_Page_Admin_Order_Edit extends LC_Page_Admin_Order_Ex
      */
     public function getShipmentProducts(&$objFormParam)
     {
-        $arrShipmentProducts['shipment_product_class_id'] = $objFormParam->getValue('shipment_product_class_id');
-        $arrShipmentProducts['shipment_product_code'] = $objFormParam->getValue('shipment_product_code');
-        $arrShipmentProducts['shipment_product_name'] = $objFormParam->getValue('shipment_product_name');
-        $arrShipmentProducts['shipment_classcategory_name1'] = $objFormParam->getValue('shipment_classcategory_name1');
-        $arrShipmentProducts['shipment_classcategory_name2'] = $objFormParam->getValue('shipment_classcategory_name2');
-        $arrShipmentProducts['shipment_price'] = $objFormParam->getValue('shipment_price');
-        $arrShipmentProducts['shipment_quantity'] = $objFormParam->getValue('shipment_quantity');
+        // 値は $arr[お届け先ID][項番] の2次元配列.
+        // SC_FormParam::getValue() は空とみなした要素を既定値に置き換えるため,
+        // 既定値が '' のままだと, 規格名がすべて空のお届け先の配列が '' に置き換わり,
+        // 以降の $arr[お届け先ID][項番] への代入が文字列オフセットへの代入になってしまう.
+        $arrShipmentProducts['shipment_product_class_id'] = $objFormParam->getValue('shipment_product_class_id', []);
+        $arrShipmentProducts['shipment_product_code'] = $objFormParam->getValue('shipment_product_code', []);
+        $arrShipmentProducts['shipment_product_name'] = $objFormParam->getValue('shipment_product_name', []);
+        $arrShipmentProducts['shipment_classcategory_name1'] = $objFormParam->getValue('shipment_classcategory_name1', []);
+        $arrShipmentProducts['shipment_classcategory_name2'] = $objFormParam->getValue('shipment_classcategory_name2', []);
+        $arrShipmentProducts['shipment_price'] = $objFormParam->getValue('shipment_price', []);
+        $arrShipmentProducts['shipment_quantity'] = $objFormParam->getValue('shipment_quantity', []);
 
         foreach ($arrShipmentProducts as $key => $value) {
             if (!is_array($value)) {
