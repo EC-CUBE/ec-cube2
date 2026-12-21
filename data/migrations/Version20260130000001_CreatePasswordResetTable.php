@@ -30,7 +30,8 @@ class Version20260130000001_CreatePasswordResetTable extends Migration
             $table->index(['expire_date', 'status']);
         });
 
-        $this->sql("INSERT INTO mtb_constants (id, name, rank, remarks) SELECT 'PASSWORD_RESET_TOKEN_EXPIRE_HOURS', '24', 1422, 'パスワードリセットトークンの有効期限(時間)' WHERE NOT EXISTS (SELECT 1 FROM mtb_constants WHERE id = 'PASSWORD_RESET_TOKEN_EXPIRE_HOURS')");
+        // FROM 句のない SELECT ... WHERE は MariaDB 10.3 で構文エラーになるため、1 行だけの派生テーブルを FROM に置く
+        $this->sql("INSERT INTO mtb_constants (id, name, rank, remarks) SELECT 'PASSWORD_RESET_TOKEN_EXPIRE_HOURS', '24', 1422, 'パスワードリセットトークンの有効期限(時間)' FROM (SELECT 1 AS dummy) t WHERE NOT EXISTS (SELECT 1 FROM mtb_constants WHERE id = 'PASSWORD_RESET_TOKEN_EXPIRE_HOURS')");
     }
 
     public function down(): void
