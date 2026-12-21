@@ -125,9 +125,13 @@ class SC_Helper_PasswordReset
     /**
      * トークンを使用済みにマークする
      *
+     * 未使用かつ有効期限内のトークンだけを 1 回の UPDATE で使用済みにする。
+     * 同じトークンで同時にリクエストされても、使用済みにできるのは 1 回だけなので、
+     * 呼び出し側は戻り値が 1 のときだけパスワードを変更すること。
+     *
      * @param string $token_hash ハッシュ化されたトークン
      *
-     * @return void
+     * @return int 使用済みにした件数（0 の場合は使用済みか期限切れ）
      */
     public static function markTokenAsUsed($token_hash)
     {
@@ -139,7 +143,12 @@ class SC_Helper_PasswordReset
             'update_date' => 'CURRENT_TIMESTAMP',
         ];
 
-        $objQuery->update('dtb_password_reset', $sqlval, 'token_hash = ?', [$token_hash]);
+        return (int) $objQuery->update(
+            'dtb_password_reset',
+            $sqlval,
+            'token_hash = ? AND status = 0 AND expire_date > CURRENT_TIMESTAMP',
+            [$token_hash]
+        );
     }
 
     /**

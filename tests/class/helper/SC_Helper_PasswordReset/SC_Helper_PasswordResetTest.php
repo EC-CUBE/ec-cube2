@@ -267,7 +267,7 @@ class SC_Helper_PasswordResetTest extends Common_TestCase
         );
 
         $token_hash = SC_Helper_PasswordReset_Ex::hashToken($token);
-        SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_hash);
+        $affected = SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_hash);
 
         $result = $this->objQuery->select(
             '*',
@@ -276,8 +276,57 @@ class SC_Helper_PasswordResetTest extends Common_TestCase
             [$token_hash]
         );
 
+        $this->assertSame(1, $affected);
         $this->assertEquals(1, $result[0]['status']);
         $this->assertNotNull($result[0]['used_date']);
+    }
+
+    /**
+     * トークン使用済みマークのテスト: 同じトークンを使用済みにできるのは 1 回だけ
+     *
+     * 同じトークンで同時にリクエストされ、どちらも validateToken() を通った場合でも、
+     * パスワードを変更できるのは markTokenAsUsed() が 1 を返した 1 回だけであることを確認する
+     */
+    public function testMarkTokenAsUsed同じトークンは1回だけ使用済みにできる()
+    {
+        $token = SC_Helper_PasswordReset_Ex::createResetToken(
+            $this->faker->safeEmail,
+            123,
+            '192.168.1.1',
+            'Test'
+        );
+        $token_hash = SC_Helper_PasswordReset_Ex::hashToken($token);
+
+        $this->assertNotNull(SC_Helper_PasswordReset_Ex::validateToken($token));
+        $this->assertNotNull(SC_Helper_PasswordReset_Ex::validateToken($token));
+
+        $this->assertSame(1, SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_hash));
+        $this->assertSame(0, SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_hash));
+    }
+
+    /**
+     * トークン使用済みマークのテスト: 期限切れトークンは使用済みにできない
+     */
+    public function testMarkTokenAsUsed期限切れトークンは使用済みにできない()
+    {
+        $token = SC_Helper_PasswordReset_Ex::generateToken();
+        $token_hash = SC_Helper_PasswordReset_Ex::hashToken($token);
+
+        $this->objQuery->insert('dtb_password_reset', [
+            'password_reset_id' => $this->objQuery->nextVal('dtb_password_reset_password_reset_id'),
+            'email' => $this->faker->safeEmail,
+            'token_hash' => $token_hash,
+            'customer_id' => 123,
+            'status' => 0,
+            'expire_date' => date('Y-m-d H:i:s', strtotime('-1 hour')),
+            'ip_address' => '192.168.1.1',
+            'user_agent' => 'Test',
+            'create_date' => date('Y-m-d H:i:s'),
+            'update_date' => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->assertSame(0, SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_hash));
+        $this->assertEquals(0, $this->objQuery->get('status', 'dtb_password_reset', 'token_hash = ?', [$token_hash]));
     }
 
     /**
