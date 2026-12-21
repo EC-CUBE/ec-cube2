@@ -187,16 +187,9 @@ class LC_Page_Forgot extends LC_Page_Ex
      */
     public function lfProcessPasswordResetRequest($arrForm)
     {
-        // レート制限チェック
+        // アカウント列挙攻撃対策: 存在しない・仮会員・レート制限超過のいずれも、
+        // 送信成功と同じ結果（空文字列）を返し、画面の違いから登録の有無が分からないようにする
         $ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
-        $rate_limit = SC_Helper_PasswordReset_Ex::checkRateLimit($arrForm['email'], $ip_address);
-
-        if (!$rate_limit['allowed']) {
-            GC_Utils_Ex::gfPrintLog('パスワードリセット要求: レート制限超過 email='.$arrForm['email'].' reason='.$rate_limit['reason']);
-
-            return '短時間に複数のリクエストが送信されました。しばらく時間をおいてから再度お試しください。';
-        }
-
         $objQuery = SC_Query_Ex::getSingletonInstance();
 
         // 顧客情報を取得（アカウント列挙攻撃対策: 存在チェックのみ）
@@ -215,11 +208,21 @@ class LC_Page_Forgot extends LC_Page_Ex
         if ($customer['status'] != '2') {
             GC_Utils_Ex::gfPrintLog('パスワードリセット要求: 仮会員 customer_id='.$customer['customer_id']);
 
-            return 'ご入力のメールアドレスは現在仮登録中です。登録の際にお送りしたメールのURLにアクセスし、本会員登録をお願いします。';
+            return ''; // エラーなし（ユーザーには成功として表示）
+        }
+
+        // レート制限チェック
+        // トークンに保存する email (dtb_customer.email) で数える。入力値で数えると、
+        // email_mobile で申請した場合に件数が増えず、制限を回避できてしまう
+        $rate_limit = SC_Helper_PasswordReset_Ex::checkRateLimit($customer['email'], $ip_address);
+
+        if (!$rate_limit['allowed']) {
+            GC_Utils_Ex::gfPrintLog('パスワードリセット要求: レート制限超過 customer_id='.$customer['customer_id'].' reason='.$rate_limit['reason']);
+
+            return ''; // エラーなし（ユーザーには成功として表示）
         }
 
         // トークン生成と保存
-        $ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
         $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
         $token = SC_Helper_PasswordReset_Ex::createResetToken(
             $customer['email'],
@@ -294,13 +297,21 @@ class LC_Page_Forgot extends LC_Page_Ex
             $objQuery->begin();
         }
         try {
+            // トークンを使用済みにマーク
+            // validateToken() との間に別のリクエストが同じトークンを使った場合は 0 件になるので、パスワードは変更しない
+            if (SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_data['token_hash']) !== 1) {
+                if (!$in_transaction) {
+                    $objQuery->rollback();
+                }
+                GC_Utils_Ex::gfPrintLog('パスワードリセット実行: 使用済みまたは期限切れのトークン customer_id='.$customer['customer_id']);
+
+                return 'このリンクは無効か期限切れです。最初からやり直してください。';
+            }
+
             // パスワード更新
             $sqlval = [];
             $sqlval['password'] = $arrForm['password'];
             SC_Helper_Customer_Ex::sfEditCustomerData($sqlval, $customer['customer_id']);
-
-            // トークンを使用済みにマーク
-            SC_Helper_PasswordReset_Ex::markTokenAsUsed($token_data['token_hash']);
 
             // 当該顧客の全トークンを無効化（セキュリティ強化）
             SC_Helper_PasswordReset_Ex::invalidateAllTokensForCustomer($customer['customer_id']);
