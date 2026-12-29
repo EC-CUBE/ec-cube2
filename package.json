@@ -29,7 +29,7 @@
     "eslint-config-jquery": "^3.0.2",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-playwright": "^2.2.0",
-    "tar": "^8.0.2",
+    "tar": "^8.1.4",
     "typescript": "^7.0.2"
   },
   "scripts": {
